@@ -1,14 +1,14 @@
 {
-  "name": "typesafe-ai",
-  "description": "Agent skills for building with the TypeSafe System One API.",
+  "name": "modelli-decisionali",
+  "description": "Fork of typesafe-ai/skills: the official TypeSafe skill plus guidance on when to suggest a System One model in a workflow.",
   "owner": {
-    "name": "TypeSafe AI",
-    "url": "https://typesafe.ai"
+    "name": "Daniele0218",
+    "url": "https://github.com/Daniele0218"
   },
   "plugins": [
     {
       "name": "typesafe",
-      "description": "Full context on the TypeSafe API: question types, architectural patterns, and best practices",
+      "description": "TypeSafe skill (official, by TypeSafe AI) with an added guide on when to suggest a decision model in a workflow",
       "source": "./"
     }
   ]
