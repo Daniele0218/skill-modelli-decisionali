@@ -50,7 +50,8 @@ System One model. Cloudflare publishes two families with open weights under the 
 - **Clef, Clef-flash and Clef-omni** are decision models with the same request and response as Jev
   (Choice, Noul and Score; Box is Jev's only). Everything in this skill applies to them. All three
   run hosted on Workers AI; Clef and Clef-flash also run locally in Ollama at
-  `POST http://localhost:11434/v1/systemone`, with no API key. Clef-omni also reads audio.
+  `POST http://localhost:11434/v1/systemone`, with no API key. Clef-omni also reads audio and
+  video.
 - **Clairic and Clairic Flash** are extraction models. They take typed `fields` instead of
   `questions` and return one value per field, read from the input, computed from it, or estimated,
   with `confidence` and `p_null`. They run hosted on Workers AI; locally only through Cloudflare's
@@ -58,8 +59,8 @@ System One model. Cloudflare publishes two families with open weights under the 
 
 Read [open models](references/open-models.md) before you choose a backend, before you call Clef or
 Clairic, and before you quote a price or a hardware need. Consider these models when the user has no
-TypeSafe key or budget, when data must stay on their machine, when the state includes sound, or when
-the step extracts values.
+TypeSafe key or budget, when data must stay on their machine, when the state includes sound or
+video, or when the step extracts values.
 
 ## Judgments from Jev, decisions in code
 

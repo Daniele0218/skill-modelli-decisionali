@@ -25,6 +25,10 @@ te lo propone in una frase, senza costruire niente finché non dici di sì.
 
 ## Come si installa
 
+La skill segue lo standard aperto delle Agent Skills: è una cartella con un file `SKILL.md`. Per questo funziona con ogni
+agente che legge le skill: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Cline, Goose,
+Roo Code, Kiro, Continue, Amp, Antigravity e gli altri che skills.sh supporta (79 agenti il 1/12/2026).
+
 Con Claude Code, nel terminale:
 
 ```bash
@@ -32,13 +36,29 @@ claude plugin marketplace add Daniele0218/skill-modelli-decisionali
 claude plugin install typesafe@modelli-decisionali
 ```
 
-Con gli altri agenti, tramite skills.sh:
+Con gli altri agenti, tramite skills.sh (serve Node.js):
 
 ```bash
 npx skills add Daniele0218/skill-modelli-decisionali --skill typesafe-ai
 ```
 
+Il comando chiede per quale agente installarla. Per dirlo subito si aggiunge `-a`, per esempio `-a codex`, `-a cursor`,
+`-a gemini-cli` o `-a github-copilot`. Di norma la skill finisce nel progetto in cui ti trovi; con `-g` vale per tutti i
+tuoi progetti.
+
+A mano, senza strumenti: copia la cartella [`skills/typesafe-ai`](skills/typesafe-ai) nella cartella delle skill del tuo
+agente. Per molti agenti è `.agents/skills/` dentro il progetto; per Claude Code è `.claude/skills/`.
+
+Senza installare niente: dai al tuo agente i link di questi tre file e chiedigli di leggerli.
+
+- [`SKILL.md`](https://raw.githubusercontent.com/Daniele0218/skill-modelli-decisionali/main/skills/typesafe-ai/SKILL.md)
+- [`when-to-suggest.md`](https://raw.githubusercontent.com/Daniele0218/skill-modelli-decisionali/main/skills/typesafe-ai/references/when-to-suggest.md)
+- [`open-models.md`](https://raw.githubusercontent.com/Daniele0218/skill-modelli-decisionali/main/skills/typesafe-ai/references/open-models.md)
+
 Se hai già installato la skill ufficiale, toglila prima: le due hanno lo stesso nome.
+
+Per aggiornarla: `npx skills update`. Con Claude Code: `claude plugin marketplace update modelli-decisionali`, poi
+`claude plugin update typesafe@modelli-decisionali`.
 
 ## Come si usa
 
@@ -57,6 +77,11 @@ Senza chiave c'è **Clef** di Cloudflare, che risponde alle stesse domande:
 
 Per leggere valori da testi, foto e PDF c'è **Clairic**, su Workers AI. Prezzi, limiti e una prova vera sono in
 [`open-models.md`](skills/typesafe-ai/references/open-models.md).
+
+## Licenza
+
+MIT, come l'originale: chiunque può usarla, copiarla e modificarla, anche per lavoro. Vale anche per le aggiunte di questo
+fork.
 
 Qui sotto c'è il README originale di TypeSafe.
 

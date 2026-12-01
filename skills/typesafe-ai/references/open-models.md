@@ -36,8 +36,11 @@ state, the questions, the criteria and reading the answers applies to Clef uncha
 Differences from Jev:
 
 - The question types are `noul`, `choice` and `score`. **Box**, a location in an image, is Jev's: do not plan it on Clef.
-- Workers AI accepts up to 64 questions per request.
-- Ollama does not accept video: send text and images.
+- Workers AI accepts up to 64 questions per request. Jev sets no number of questions: only the context limits a request.
+- Video depends on where the model runs. On Workers AI, Clef and Clef-flash take text and up to four images (PNG, JPEG
+  or WebP), and audio and video go to Clef-omni. Ollama takes text and images. Clef and Clef-flash read video only
+  when you host the weights yourself.
+- Jev reads text and PNG or JPEG images; it takes no audio and no video.
 
 ### Where to run Clef
 
@@ -76,7 +79,10 @@ the token on the server, as with the TypeSafe key.
 | `@cf/cloudflare/clef-omni` | $0.15 | 64K tokens |
 | `@cf/cloudflare/clef` | $0.24 | 64K tokens |
 
-- Output tokens are free. Images, and audio and video for Clef-omni, are converted to input tokens.
+- Output tokens are free. Images, and audio and video for Clef-omni, are converted to input tokens. For comparison, Jev
+  costs $0.042 per million input tokens.
+- A text state that does not fit the context is cut to fit, with no error: keep the state inside the context, above all
+  on Clef-flash. When the images and the questions alone exceed the context, the request fails.
 - Every Cloudflare account gets a free allocation of 10,000 Neurons a day, on the free and on the paid Workers plan. At
   the rates above that is about 2.9 million input tokens a day on Clef-flash, 0.73 million on Clef-omni and 0.46 million
   on Clef. Beyond it you need the Workers Paid plan ($5 a month plus usage).
@@ -86,17 +92,23 @@ the token on the server, as with the TypeSafe key.
 runs the Clef models natively behind `POST http://localhost:11434/v1/systemone`, with no API key:
 
 ```sh
-ollama pull clef-flash    # 9B, about 10 GB on disk
-ollama pull clef          # 27B, about 17 GB on disk (Q4_K_M)
+ollama pull clef-flash    # 9B (Q8_0), about 10 to 12 GB on disk
+ollama pull clef          # 27B (Q4_K_M), about 18 to 20 GB on disk
 ```
 
-- The current library builds ask for Ollama 0.40.4 or later.
+- Ollama's docs ask for version 0.35.1 or later for the Clef models, but the library builds report `requires 0.40.4`
+  in `ollama show`: use a current version.
+- To try a question without writing code: `ollama run clef-flash --ask "Is a refund being requested?" < ticket.txt`.
+  A bare `--ask` is answered yes or no; `--choice` or `--level` after it turn it into a choice or a score.
 - The body is the same System One request, with `"model": "clef-flash"` or `"model": "clef"`. Images go in `images` as
-  plain base64 strings (not URLs, not data URLs).
+  plain base64 strings of PNG, JPEG or WebP files (not URLs, not data URLs).
 - `keep_alive` sets how long the model stays loaded after the answer; `0` unloads it at once.
 - Local limits: the text and the schema up to 64 KiB, the whole request up to 32 MiB, one JSON response, no streaming,
   no video. The input is never truncated, so it must fit the loaded context.
 - Ollama also serves `clef:cloud`, which needs an Ollama paid plan or purchased credits.
+- Ollama's library lists other open decision models behind the same endpoint, for text only: Nimble (9B, from Bespoke
+  Labs, Apache-2.0) and Tev1 (4B, from Together AI, MIT), the lightest of the four. They were not tested for this file:
+  see Ollama's [decision guide](https://docs.ollama.com/capabilities/decision).
 
 Measured on one PC (Windows 10, RTX 3090 with 24 GB, 32 GB of RAM, Ollama 0.40.19) on 1 December 2026, with a request of
 four questions and about 470 input tokens:
@@ -137,8 +149,8 @@ The request used in that test, and the answer, shortened:
 ```
 
 The state is Italian and the instructions are English: that mix worked well. The test used Italian names for the
-questions and the options; they are shown in English here. Note the score: its probabilities are spread over two levels, so code should treat it as
-uncertain rather than read `1.33` as a fact.
+questions and the options; they are shown in English here. Note the score: its probabilities are spread over two
+levels, so code should treat it as uncertain rather than read `1.33` as a fact.
 
 **Your own server.** SGLang serves Clef at `/v1/systemone`; Cloudflare's examples run it on one H200. The reference
 Python code (`joint_schema_model.py`, with PyTorch and Transformers) is in each Hugging Face repository.
@@ -159,9 +171,9 @@ value of that type. That does not make it correct.
 
 - `model`: `clairic` or `clairic-flash`.
 - `state`: the source text. A `text` answer is a span of this string: it is copied from the input, not written.
-- `images`: optional, base64. `documents`: optional PDFs, as data URIs or as `content_type` and `base64` objects. The
-  model card limits embedded inputs to 4 MiB each and 8 MiB in total, with four images or PDF pages per request, and
-  rejects remote URLs.
+- `images`: optional PNG, JPEG or WebP files, in base64. `documents`: optional PDFs, as data URIs or as `content_type`
+  and `base64` objects. The model card limits embedded inputs to 4 MiB each and 8 MiB in total, with four images or
+  PDF pages per request, and rejects remote URLs.
 - `fields`: a map from field name to its specification. The types are `text`, `number`, `date`, `time`, `datetime`,
   `duration`, `boolean`, `enum`, `object`, `list`, `compute`, `estimate` and `forecast`.
   - `instructions` says what to return.
@@ -193,7 +205,9 @@ const response = await env.AI.run("@cf/cloudflare/clairic", {
 - `guess` is the best candidate even when `value` is `null`. In Cloudflare's own example, the guess for a missing
   purchase-order number was the invoice number. Never use `guess` as the answer.
 - An `estimate` has `value`, `mean`, `median`, `p10`, `p90`, `p_below` and `p_above`. A `forecast` has one value per step.
-- At the top level, `truncated` says whether the input was cut, and `usage` counts the tokens and the `passes`.
+- At the top level, `usage` counts the tokens and the `passes`, and `truncated` is a warning flag. The model card
+  describes it as input truncation; the Workers AI schema says it is true when a generated answer or a list is invalid
+  or incomplete. Either way, do not use the result as it is when `truncated` is true.
 
 Read it like this: check `truncated` first; gate each field on `p_null` and `confidence`, never on the value alone; send
 the uncertain fields to a person or to a second check. Values that must agree, such as taxable amount plus VAT equals
@@ -213,8 +227,9 @@ total, are checked in code.
 
 ### Where to run Clairic
 
-**Hosted on Workers AI.** `@cf/cloudflare/clairic` costs $0.24 per million input tokens from 1 December 2026, after a
-launch price of $0.10; `@cf/cloudflare/clairic-flash` costs $0.10. Output is free.
+**Hosted on Workers AI.** The pricing page lists `@cf/cloudflare/clairic` at $0.24 per million input tokens from
+1 December 2026, after a launch price of $0.10 (on that day the model page still showed $0.10);
+`@cf/cloudflare/clairic-flash` costs $0.10. Output is free. Both have a context of 65,536 tokens.
 
 - Billing counts passes. Each `text` field runs in its own pass, the other fields share one, and every pass includes the
   whole state and all the images. A request with many text fields over a long document costs a multiple of its size:
@@ -239,7 +254,7 @@ guidance in this file does not apply to it.
 | The answer is one of known options, a yes or no, or a level | A decision model: Jev or Clef |
 | The answer is a value: an amount, a date, a name, a code, a duration, a forecast | An extraction model: Clairic |
 | The step needs a location in an image (Box) | Jev |
-| The state includes sound | Clef-omni on Workers AI |
+| The state includes sound or video | Clef-omni on Workers AI |
 | The user has no TypeSafe key and no budget | Workers AI within the free daily allocation, or Clef-flash on their own PC with Ollama |
 | The data must not leave the machine | Clef or Clef-flash in Ollama. For extraction, Clairic Flash only with the Python runtime and a 24 GB GPU |
 | An app or a server that must always be on, with many users | A hosted model: Jev or Workers AI |
@@ -279,5 +294,8 @@ model into GPU memory: on a GPU that others use, ask first and unload the model 
   and [Clairic](https://developers.cloudflare.com/changelog/post/2026-10-19-clairic-workers-ai/).
 - Cloudflare blog: [Clef decision models](https://blog.cloudflare.com/clef-decision-models/) and
   [Clairic](https://blog.cloudflare.com/clairic-extraction-model/).
-- Ollama: [System One API](https://docs.ollama.com/api/systemone) and the library pages for
-  [clef](https://ollama.com/library/clef) and [clef-flash](https://ollama.com/library/clef-flash).
+- Ollama: [System One API](https://docs.ollama.com/api/systemone), the
+  [decision guide](https://docs.ollama.com/capabilities/decision), and the library pages for
+  [clef](https://ollama.com/library/clef), [clef-flash](https://ollama.com/library/clef-flash),
+  [nimble](https://ollama.com/library/nimble) and [tev1](https://ollama.com/library/tev1).
+- TypeSafe: the [models page](https://docs.typesafe.ai/go/models.md), for Jev's price, inputs and limits.
