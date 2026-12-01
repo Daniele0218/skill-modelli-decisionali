@@ -1,7 +1,7 @@
 {
   "name": "typesafe",
-  "version": "0.6.2-fork.1",
-  "description": "TypeSafe System One skill (official, by TypeSafe AI) plus a guide on when to suggest a decision model in a workflow. Unofficial fork.",
+  "version": "0.6.2-fork.2",
+  "description": "TypeSafe System One skill (official, by TypeSafe AI) plus a guide on when to suggest a decision model in a workflow, and on Cloudflare's open Clef decision models and Clairic extraction models. Unofficial fork.",
   "author": {
     "name": "TypeSafe AI",
     "url": "https://typesafe.ai"

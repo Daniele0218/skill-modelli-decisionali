@@ -9,7 +9,9 @@ description: >
   keyword matching, or a brittle heuristic with a typed question; or when brainstorming where
   programmable common sense fits in an app. Also use it when designing or reviewing any workflow,
   automation, or agent pipeline that classifies, routes, filters, ranks, extracts, or checks text
-  or images, to spot the steps where a decision model fits and suggest it to the user.
+  or images, to spot the steps where a decision model fits and suggest it to the user. Also covers
+  Cloudflare's open models: the Jev-compatible Clef decision models, hosted on Workers AI or local
+  with Ollama, and the Clairic extraction models, which return typed values such as amounts and dates.
 ---
 
 # Build with TypeSafe
@@ -36,6 +38,28 @@ System One model better than a generative model or a keyword rule. Read
 [when to suggest a System One model](references/when-to-suggest.md) for the fit test, the places to
 look, the cases where it does not fit, and how to word the suggestion. Suggest at most one step per
 task, after the work the user asked for, and build nothing until they say yes.
+
+When the closed answer is a value rather than an option, such as an amount, a date or a code read
+from an email, a photo or a PDF, the step may suit an extraction model instead: see the next section.
+
+## Open models: Clef and Clairic
+
+This section and `references/open-models.md` are also additions of the fork. Jev is not the only
+System One model. Cloudflare publishes two families with open weights under the Apache-2.0 license:
+
+- **Clef, Clef-flash and Clef-omni** are decision models with the same request and response as Jev
+  (Choice, Noul and Score; Box is Jev's only). Everything in this skill applies to them. All three
+  run hosted on Workers AI; Clef and Clef-flash also run locally in Ollama at
+  `POST http://localhost:11434/v1/systemone`, with no API key. Clef-omni also reads audio.
+- **Clairic and Clairic Flash** are extraction models. They take typed `fields` instead of
+  `questions` and return one value per field, read from the input, computed from it, or estimated,
+  with `confidence` and `p_null`. They run hosted on Workers AI; locally only through Cloudflare's
+  Python runtime, not in Ollama.
+
+Read [open models](references/open-models.md) before you choose a backend, before you call Clef or
+Clairic, and before you quote a price or a hardware need. Consider these models when the user has no
+TypeSafe key or budget, when data must stay on their machine, when the state includes sound, or when
+the step extracts values.
 
 ## Judgments from Jev, decisions in code
 

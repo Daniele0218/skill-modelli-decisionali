@@ -1,6 +1,6 @@
 {
   "name": "modelli-decisionali",
-  "description": "Fork of typesafe-ai/skills: the official TypeSafe skill plus guidance on when to suggest a System One model in a workflow.",
+  "description": "Fork of typesafe-ai/skills: the official TypeSafe skill plus guidance on when to suggest a System One model in a workflow, and on the open Clef and Clairic models.",
   "owner": {
     "name": "Daniele0218",
     "url": "https://github.com/Daniele0218"
@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "typesafe",
-      "description": "TypeSafe skill (official, by TypeSafe AI) with an added guide on when to suggest a decision model in a workflow",
+      "description": "TypeSafe skill (official, by TypeSafe AI) with added guides on when to suggest a decision model in a workflow and on the open Clef and Clairic models",
       "source": "./"
     }
   ]

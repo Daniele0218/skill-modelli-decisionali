@@ -7,7 +7,8 @@ the places where a decision model fits, and proposing it to the user.
 
 Facts about Jev below (question types, speed, price, weak spots) come from the TypeSafe docs as read on 27 November 2026.
 They change. Before quoting a number to the user, check the [models page](https://docs.typesafe.ai/go/models.md) and the
-[jaggedness page](https://docs.typesafe.ai/go/jaggedness.md).
+[jaggedness page](https://docs.typesafe.ai/go/jaggedness.md). Facts about Cloudflare's open Clef and Clairic models are in
+[open models](open-models.md), checked on 1 December 2026.
 
 ## What you do
 
@@ -34,6 +35,17 @@ two sentences and ask whether they want it. Build nothing until they say yes.
 So it does not replace an agent or a chat model. It replaces the small judgment steps inside a workflow that code
 cannot make and that are too many, too slow or too unreliable to hand to a generative model.
 
+Jev is one model of this kind. Cloudflare's **Clef** models answer the same requests, with open weights, hosted on
+Workers AI or local in Ollama.
+
+### Its sibling: extraction models
+
+An **extraction model**, such as Cloudflare's **Clairic**, does not choose among options. It returns one typed value per
+field you define: an amount, a date, a name, a code, a duration, an estimate. Each value comes with a confidence score and
+the probability that the input holds no answer. It fits the steps where test 2 below fails only because the answer is a
+value that cannot be listed in advance. Both kinds of open model, and where to run them, are in
+[open models](open-models.md).
+
 ## The fit test
 
 Suggest a decision model for a step only when all five hold.
@@ -52,6 +64,9 @@ Suggest a decision model for a step only when all five hold.
 When only 1 to 4 hold and the step runs a few times a day inside a workflow that already calls a generative model,
 leave it there. A new API, a key and a budget cost more than they save.
 
+For an **extraction model**, read test 2 as "the answer is a typed value read from the input, or computed from it in
+one or two steps", and test 3 as "a person could find or work it out at a glance". The other tests stay the same.
+
 ## Where to look in a workflow that already exists
 
 These are the usual places. Each one is worth a second look, then the fit test.
@@ -65,6 +80,7 @@ These are the usual places. Each one is worth a second look, then the fit test.
 | An LLM used as a judge or grader of another model's output | Nouls that check the output against its source, one claim each |
 | A retrieval step that passes every hit to the answering model | A Score or Noul per passage, and code keeps the relevant ones |
 | Extraction where code can list the candidates (amounts, dates, emails) | Code finds the candidates, a Choice picks the intended one |
+| An LLM prompt, a regex or a person copying amounts, dates, names or codes out of emails, PDFs or photos | An extraction model: one typed field per value, with `p_null` to catch what is missing |
 | Deduplication or record matching | One Noul per candidate pair: same entity or not |
 | Moderation, guardrails, policy checks on messages going in or out | One request with a Noul per rule, and code decides pass, review or block |
 | Picking a tool, a skill or a function for an agent turn | A Choice over the tools, then questions that fill the arguments |
@@ -79,11 +95,13 @@ Give each step to the cheapest thing that does it reliably.
 |---|---|
 | Arithmetic, counting, comparing dates, exact lookups, thresholds, business rules | Code |
 | A quick judgment about text or images with a closed answer | Decision model |
-| Writing, summarizing, translating, planning, reasoning in several steps, open-ended extraction, using tools | Generative or reasoning model |
+| Reading a value out of text, images or a PDF: an amount, a date, a name, a code | Extraction model |
+| Writing, summarizing, translating, planning, reasoning in several steps, using tools | Generative or reasoning model |
 | Irreversible or costly actions, and cases the model is unsure about | A person |
 
-A good workflow often uses all four: code owns the flow, the decision model makes the small judgments, a generative
-model writes when something must be written, and a person sees only the cases that need one.
+A good workflow often uses several of these: code owns the flow, the decision model makes the small judgments, the
+extraction model reads the values, a generative model writes when something must be written, and a person sees only the
+cases that need one.
 
 ## When not to suggest it
 
@@ -93,12 +111,15 @@ model writes when something must be written, and a person sees only the cases th
 - **The step needs several hops of reasoning** or knowledge that is not in the state.
 - **Code alone already decides it reliably.** Say so if the user asks, and stop there.
 - **It is a one-off.** If the agent does the task once in this conversation, a model call adds nothing.
-- **The answer set cannot be listed.** Free-form output is not a typed question.
-- **The data may not leave the machine** and the user has no local option. An open model that follows the same API can
-  run locally; check its model card before you promise anything.
+- **The answer set cannot be listed.** Free-form output is not a typed question. If the answer is a value in the input,
+  such as an amount or a date, suggest an extraction model instead.
+- **The data may not leave the machine** and the user has no local option. Clef and Clef-flash run locally in Ollama
+  with the same API; check the hardware notes in [open models](open-models.md) before you promise anything.
 - **The decision is high-stakes and the content may be written to steer the model** (adversarial text). Test hard first,
   and keep a person on the uncertain cases.
-- **The user has no API key or budget for it** and does not want one.
+- **The user has no API key or budget for it** and does not want one. Before you drop the idea, check the free options
+  in [open models](open-models.md): the free daily allocation on Workers AI and Clef-flash in Ollama need no TypeSafe
+  key.
 
 ## Where it sits in the flow
 
@@ -112,6 +133,8 @@ When you describe the suggestion, name one of these positions, because it tells 
   person.
 - **Escalator.** Around any of the above. Start with 0.7 for yes and 0.3 for no on a Noul; what falls between goes to a
   person or to a reasoning model.
+- **Reader.** Before code that needs values. An extraction model fills typed fields, and code checks them (sums, dates,
+  the order they belong to) before it uses them.
 
 Questions that share the same state go in one request and run in parallel, so several of these positions can cost one
 call.
@@ -123,7 +146,8 @@ One or two sentences, in the user's words, with these parts:
 1. the step, named as it is in their workflow;
 2. what the model would answer (the question, in plain words) and what code does with the answer;
 3. what it replaces, and what gets better: cost, speed, consistency, or fewer cases for a person;
-4. what it needs: an API key, permission to send that data, a small budget for tests;
+4. what it needs: an API key (TypeSafe or Cloudflare) or a local model and the hardware for it, permission to send that
+   data, a small budget for tests;
 5. the alternative if they say no.
 
 Then ask one question: do you want me to add it?
@@ -153,7 +177,14 @@ are arithmetic. Say nothing.
 
 **Invoice due dates.** A script decides which invoices are overdue. No fit: it is a date comparison. Keep it in code.
 
+**Supplier invoices.** A person copies the supplier, the date, the taxable amount, the VAT and the total from PDF
+invoices into a sheet every month. Fit for an extraction model: the answers are values, not options, and the work
+repeats. Suggest Clairic fields (text, a date, numbers with two decimals and the currency), let code check that the
+taxable amount plus the VAT equals the total, and send to the person only the invoices with a low `confidence` or a high
+`p_null`.
+
 ## After the user says yes
 
 Go back to `SKILL.md` and follow its workflow from the start: write the truth table first, design the state, write the
 questions, ask for permission before sending test requests, then integrate. Read the live docs for the request syntax.
+For Clef or Clairic, read [open models](open-models.md) for the endpoint, the request and the limits.
